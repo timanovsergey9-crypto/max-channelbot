@@ -1,0 +1,28 @@
+name: Find MAX chat ID
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  find-chat:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read recent bot updates
+        env:
+          MAX_BOT_TOKEN: ${{ secrets.MAX_BOT_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${MAX_BOT_TOKEN:-}" ]; then
+            echo "Add MAX_BOT_TOKEN in Settings → Secrets and variables → Actions first."
+            exit 1
+          fi
+          RESPONSE="$(curl -fsS "https://platform-api2.max.ru/updates?limit=100&timeout=0" -H "Authorization: ${MAX_BOT_TOKEN}")"
+          echo "$RESPONSE" | jq -r '
+            .updates[]?
+            | select(.chat_id != null)
+            | "event=" + (.update_type // "unknown") + "  chat_id=" + (.chat_id|tostring) + "  is_channel=" + ((.is_channel // false)|tostring)
+          ' | sort -u
+          echo "If no chat_id appeared: make sure the bot is an administrator, then remove and add it to the group again and run this workflow once more."
