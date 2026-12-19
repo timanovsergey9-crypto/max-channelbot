@@ -117,7 +117,7 @@ async function findCommonsImage() {
 
   const info = allowed.imageinfo[0];
   const meta = info.extmetadata || {};
-  const clean = value => String(value || "").replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&#0*39;/g, "'").replace(/&quot;/g, '"').replace(/\\s+/g, " ").trim();
+  const clean = value => String(value || "").replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&#0*39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
   const author = clean(meta.Artist?.value) || "автор не указан";
   const license = clean(meta.LicenseShortName?.value) || "свободная лицензия";
   const filePage = info.descriptionurl || info.url;
@@ -130,7 +130,7 @@ async function sendToMax(text, image) {
   const body = { text, notify: true };
   if (image) {
     body.attachments = [{ type: "image", payload: { url: image.url } }];
-    body.text += `\\n\\n📷 ${image.credit}`;
+    body.text += `\n\n📷 ${image.credit}`;
   }
   const response = await fetch(url, {
     method: "POST",
@@ -148,7 +148,7 @@ async function sendToMax(text, image) {
 }
 
 const post = await generatePost();
-console.log("Generated publication:\\n" + post);
+console.log("Generated publication:\n" + post);
 
 let image = null;
 try {
