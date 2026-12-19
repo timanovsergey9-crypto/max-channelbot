@@ -59,7 +59,7 @@ async function generatePost() {
 }
 
 async function sendToMax(text) {
-  const url = new URL("https://platform-api2.max.ru/messages");
+  const url = new URL("https://platform-api.max.ru/messages");
   url.searchParams.set("chat_id", process.env.MAX_CHAT_ID);
   const response = await fetch(url, {
     method: "POST",
