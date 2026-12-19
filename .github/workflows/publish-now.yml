@@ -1,0 +1,29 @@
+name: Publish one post now
+
+on:
+  push:
+    paths:
+      - "manual-publish.trigger"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: max-one-time-publisher
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Publish to MAX
+        run: node src/publish.mjs
+        env:
+          POST_SLOT: evening
+          MAX_BOT_TOKEN: ${{ secrets.MAX_BOT_TOKEN }}
+          MAX_CHAT_ID: ${{ secrets.MAX_CHAT_ID }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_MODEL: ${{ vars.GROQ_MODEL }}
