@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "0 7 * * *"
+    - cron: "0 16 * * *"
 
 permissions:
   contents: read
@@ -19,9 +20,19 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Publish daily post
+      - name: Choose publication slot
+        shell: bash
+        run: |
+          HOUR="$(date -u +%H)"
+          if [ "$HOUR" -lt 12 ]; then
+            echo "POST_SLOT=morning" >> "$GITHUB_ENV"
+          else
+            echo "POST_SLOT=evening" >> "$GITHUB_ENV"
+          fi
+      - name: Publish to MAX
         run: node src/publish.mjs
         env:
           MAX_BOT_TOKEN: ${{ secrets.MAX_BOT_TOKEN }}
           MAX_CHAT_ID: ${{ secrets.MAX_CHAT_ID }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_MODEL: ${{ vars.GROQ_MODEL }}
