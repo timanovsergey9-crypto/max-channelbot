@@ -124,13 +124,44 @@ async function findCommonsImage() {
   return { url: info.thumburl, credit: `Фото: ${author}, Wikimedia Commons — ${license}. ${filePage}` };
 }
 
+async function uploadImageToMax(imageUrl) {
+  const imageResponse = await fetch(imageUrl);
+  if (!imageResponse.ok) throw new Error(`Image download failed: ${imageResponse.status}`);
+  const imageBlob = await imageResponse.blob();
+
+  const uploadResponse = await fetch("https://platform-api2.max.ru/uploads?type=image", {
+    method: "POST",
+    headers: { "Authorization": process.env.MAX_BOT_TOKEN }
+  });
+  const uploadData = await uploadResponse.json().catch(() => ({}));
+  if (!uploadResponse.ok || !uploadData.url) {
+    throw new Error(`MAX upload init failed: ${uploadResponse.status} ${JSON.stringify(uploadData)}`);
+  }
+
+  const form = new FormData();
+  form.append("data", imageBlob, "publication-image.jpg");
+  const fileResponse = await fetch(uploadData.url, { method: "POST", body: form });
+  const fileData = await fileResponse.json().catch(() => ({}));
+  const token = fileData.token || fileData.retval?.token;
+  if (!fileResponse.ok || !token) {
+    throw new Error(`MAX image upload failed: ${fileResponse.status} ${JSON.stringify(fileData)}`);
+  }
+  return token;
+}
+
 async function sendToMax(text, image) {
-  const url = new URL("https://platform-api.max.ru/messages");
+  const url = new URL("https://platform-api2.max.ru/messages");
   url.searchParams.set("chat_id", process.env.MAX_CHAT_ID);
   const body = { text, notify: true };
   if (image) {
-    body.attachments = [{ type: "image", payload: { url: image.url } }];
-    body.text += `\n\n📷 ${image.credit}`;
+    try {
+      const token = await uploadImageToMax(image.url);
+      body.attachments = [{ type: "image", payload: { token } }];
+      body.text += `\n\n📷 ${image.credit}`;
+      console.log("Image uploaded to MAX successfully.");
+    } catch (error) {
+      console.warn("MAX image upload failed; sending text only:", error.message);
+    }
   }
   const response = await fetch(url, {
     method: "POST",
