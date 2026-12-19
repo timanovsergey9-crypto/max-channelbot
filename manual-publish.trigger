@@ -1,0 +1,1 @@
+Run one MAX publication.
