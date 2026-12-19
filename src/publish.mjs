@@ -22,6 +22,21 @@ const topics = [
   ["Миф или правда?", "Разбор популярного бытового или цифрового заблуждения без сенсаций."],
   ["Экономим время", "Полезные настройки, короткие алгоритмы и способы упростить рутину."]
 ];
+
+const imageSearchTerms = [
+  "saving money household budget",
+  "smartphone settings mobile phone",
+  "home organization household",
+  "cybersecurity computer security",
+  "healthy food kitchen ingredients",
+  "daily habits notebook",
+  "science everyday objects",
+  "artificial intelligence technology",
+  "shopping consumer products",
+  "DIY instruction tools",
+  "myth fact question mark",
+  "time management planning"
+];
 const dayNumber = Math.floor(Date.parse(today) / 86400000);
 const topicIndex = (dayNumber * 2 + (slot === "evening" ? 1 : 0)) % topics.length;
 const [rubric, description] = topics[topicIndex];
@@ -73,16 +88,57 @@ async function generatePost() {
   return text;
 }
 
-async function sendToMax(text) {
+async function findCommonsImage() {
+  const params = new URLSearchParams({
+    action: "query",
+    generator: "search",
+    gsrsearch: imageSearchTerms[topicIndex],
+    gsrnamespace: "6",
+    gsrlimit: "12",
+    prop: "imageinfo",
+    iiprop: "url|extmetadata",
+    iiurlwidth: "1280",
+    format: "json",
+    origin: "*"
+  });
+  const response = await fetch(`https://commons.wikimedia.org/w/api.php?${params}`, {
+    headers: { "User-Agent": "ProstoPoleznoMAXBot/1.0 (automated educational channel)" }
+  });
+  if (!response.ok) throw new Error(`Wikimedia Commons API ${response.status}`);
+  const data = await response.json();
+  const pages = Object.values(data.query?.pages || {});
+  const allowed = pages.find(page => {
+    const info = page.imageinfo?.[0];
+    const meta = info?.extmetadata || {};
+    const license = meta.LicenseShortName?.value || "";
+    return info?.thumburl && /CC0|Public domain|CC BY(?:-SA)?/i.test(license);
+  });
+  if (!allowed) return null;
+
+  const info = allowed.imageinfo[0];
+  const meta = info.extmetadata || {};
+  const clean = value => String(value || "").replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&#0*39;/g, "'").replace(/&quot;/g, '"').replace(/\\s+/g, " ").trim();
+  const author = clean(meta.Artist?.value) || "автор не указан";
+  const license = clean(meta.LicenseShortName?.value) || "свободная лицензия";
+  const filePage = info.descriptionurl || info.url;
+  return { url: info.thumburl, credit: `Фото: ${author}, Wikimedia Commons — ${license}. ${filePage}` };
+}
+
+async function sendToMax(text, image) {
   const url = new URL("https://platform-api.max.ru/messages");
   url.searchParams.set("chat_id", process.env.MAX_CHAT_ID);
+  const body = { text, notify: true };
+  if (image) {
+    body.attachments = [{ type: "image", payload: { url: image.url } }];
+    body.text += `\\n\\n📷 ${image.credit}`;
+  }
   const response = await fetch(url, {
     method: "POST",
     headers: {
       "Authorization": process.env.MAX_BOT_TOKEN,
       "Content-Type": "application/json"
     },
-    body: JSON.stringify({ text, notify: true })
+    body: JSON.stringify(body)
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
@@ -92,5 +148,15 @@ async function sendToMax(text) {
 }
 
 const post = await generatePost();
-console.log("Generated publication:\n" + post);
-await sendToMax(post);
+console.log("Generated publication:\\n" + post);
+
+let image = null;
+try {
+  image = await findCommonsImage();
+  if (image) console.log("Found a reusable Wikimedia Commons image.");
+  else console.log("No suitable openly licensed image found; sending text only.");
+} catch (error) {
+  console.warn("Image search failed; sending text only:", error.message);
+}
+
+await sendToMax(post, image);
