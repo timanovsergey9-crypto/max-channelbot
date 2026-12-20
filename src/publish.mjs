@@ -117,7 +117,7 @@ async function findCommonsImage() {
 
   const info = allowed.imageinfo[0];
   const meta = info.extmetadata || {};
-  const clean = value => String(value || "").replace(/<[^>]*>/g, " ").replace(/&/g, "&").replace(/&#0*39;/g, "'").replace(/"/g, '"').replace(/\s+/g, " ").trim();
+  const clean = value => String(value || "").replace(/<[^>]*>/g, " ").replace(/\x26amp;/g, "&").replace(/&#0*39;/g, "'").replace(/\x26quot;/g, '"').replace(/\s+/g, " ").trim();
   const author = clean(meta.Artist?.value) || "автор не указан";
   const license = clean(meta.LicenseShortName?.value) || "свободная лицензия";
   const filePage = info.descriptionurl || info.url;
