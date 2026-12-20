@@ -117,7 +117,7 @@ async function findCommonsImage() {
 
   const info = allowed.imageinfo[0];
   const meta = info.extmetadata || {};
-  const clean = value => String(value || "").replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&#0*39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+  const clean = value => String(value || "").replace(/<[^>]*>/g, " ").replace(/&/g, "&").replace(/&#0*39;/g, "'").replace(/"/g, '"').replace(/\s+/g, " ").trim();
   const author = clean(meta.Artist?.value) || "автор не указан";
   const license = clean(meta.LicenseShortName?.value) || "свободная лицензия";
   const filePage = info.descriptionurl || info.url;
@@ -129,7 +129,7 @@ async function uploadImageToMax(imageUrl) {
   if (!imageResponse.ok) throw new Error(`Image download failed: ${imageResponse.status}`);
   const imageBlob = await imageResponse.blob();
 
-  const uploadResponse = await fetch("https://platform-api2.max.ru/uploads?type=image", {
+  const uploadResponse = await fetch("https://platform-api.max.ru/uploads?type=image", {
     method: "POST",
     headers: { "Authorization": process.env.MAX_BOT_TOKEN }
   });
@@ -150,7 +150,7 @@ async function uploadImageToMax(imageUrl) {
 }
 
 async function sendToMax(text, image) {
-  const url = new URL("https://platform-api2.max.ru/messages");
+  const url = new URL("https://platform-api.max.ru/messages");
   url.searchParams.set("chat_id", process.env.MAX_CHAT_ID);
   const body = { text, notify: true };
   if (image) {
