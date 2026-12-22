@@ -184,6 +184,7 @@ function buildPrompt() {
     '{"card_headline": "короткий цепляющий заголовок 5–9 слов", "card_points": ["тезис 1 до 95 символов", "тезис 2 до 95 символов", "тезис 3 до 95 символов"], "post_text": "готовый пост 700–1200 символов с хэштегом рубрики в конце"}';
 }
 
+let groqJsonMode = true;
 async function callGroq() {
   const model = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
   const body = {
@@ -191,8 +192,8 @@ async function callGroq() {
     messages: [{ role: "user", content: buildPrompt() }],
     temperature: 0.65,
     max_completion_tokens: 1800,
-    response_format: { type: "json_object" },
   };
+  if (groqJsonMode) body.response_format = { type: "json_object" };
   if (model.startsWith("openai/gpt-oss")) body.reasoning_effort = "medium";
   const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
@@ -200,6 +201,11 @@ async function callGroq() {
     body: JSON.stringify(body),
   });
   const data = await response.json().catch(() => ({}));
+  if (!response.ok && groqJsonMode && response.status === 400 && /json/i.test(JSON.stringify(data))) {
+    console.warn("Groq JSON mode failed (" + (data.error?.code || response.status) + "), retrying without response_format...");
+    groqJsonMode = false;
+    return callGroq();
+  }
   if (!response.ok) throw new Error("Groq API " + response.status + ": " + JSON.stringify(data).slice(0, 500));
   return data.choices?.[0]?.message?.content ?? "";
 }
