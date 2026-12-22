@@ -1,0 +1,14 @@
+{
+  "name": "max-channelbot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Автопубликации в MAX-канал «ПРОСТО ПОЛЕЗНО | Каждый день»",
+  "scripts": {
+    "publish": "node src/publish.mjs"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "fontkit": "^3.1.1"
+  }
+}
