@@ -191,10 +191,10 @@ async function callGroq() {
     model,
     messages: [{ role: "user", content: buildPrompt() }],
     temperature: 0.65,
-    max_completion_tokens: 1800,
+    max_completion_tokens: 4096,
   };
   if (groqJsonMode) body.response_format = { type: "json_object" };
-  if (model.startsWith("openai/gpt-oss")) body.reasoning_effort = "medium";
+  if (model.startsWith("openai/gpt-oss")) body.reasoning_effort = "low";
   const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": "Bearer " + process.env.GROQ_API_KEY },
